@@ -62,8 +62,11 @@ in
   time.timeZone = "UTC";
 
   boot.initrd.availableKernelModules = [
+    "ahci"
     "ata_piix"
     "uhci_hcd"
+    "xhci_pci"
+    "virtio_blk"
     "virtio_pci"
     "virtio_scsi"
     "sd_mod"

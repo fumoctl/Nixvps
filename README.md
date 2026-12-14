@@ -1,6 +1,6 @@
 # Nixvps
 
-My NixOS config for my OVHcloud VPS
+My NixOS config for my Netcup Root-Server
 
 ## SSH with port exposing
 
@@ -10,7 +10,7 @@ waypipe -c lz4 ssh -i ~/.ssh/fumossh.key -L 9090:localhost:9090 [user]@[IP_ADDRE
 
 ## Install / Deploy (`nixos-anywhere`)
 
-Provision the OVHcloud VPS with Debian/Ubuntu (disk is `/dev/sda`; in OVH Rescue Mode `/dev/sda` is the rescue image and the VPS disk shifts to `/dev/sdb`).
+Provision the Netcup Root-Server with Debian/Ubuntu (default VirtIO disk is `/dev/vda`; `/dev/sda` if SCSI is selected in Netcup SCP). Netcup IPv6 uses `<PREFIX>::1/64` with gateway `fe80::1` in `secrets.yaml`.
 
 If `~/.ssh/fumossh.key` is passphrase-protected, load it into `ssh-agent` once first so `nixos-anywhere` / `nixos-rebuild` won't prompt repeatedly:
 

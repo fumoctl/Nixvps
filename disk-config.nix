@@ -5,8 +5,8 @@
 {
   disko.devices = {
     disk.main = {
-      # Primary disk on OVHcloud VPS normal OS boot (/dev/sdb in OVH Rescue Mode)
-      device = lib.mkDefault "/dev/sda";
+      # Netcup Root-Server primary VirtIO disk (/dev/vda; use /dev/sda if SCP disk driver is set to SCSI)
+      device = lib.mkDefault "/dev/vda";
       type = "disk";
 
       content = {
