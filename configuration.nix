@@ -91,6 +91,40 @@ in
   fonts.enableDefaultPackages = true;
   programs.xwayland.enable = true;
 
+  # Declarative LibreWolf locked to local i2pd proxy (127.0.0.1:4444) with leak protections
+  programs.firefox = {
+    enable = true;
+    package = pkgs.librewolf;
+    autoConfig = ''
+      lockPref("network.proxy.type", 1);
+      lockPref("network.proxy.http", "127.0.0.1");
+      lockPref("network.proxy.http_port", 4444);
+      lockPref("network.proxy.ssl", "127.0.0.1");
+      lockPref("network.proxy.ssl_port", 4444);
+      lockPref("network.proxy.socks", "127.0.0.1");
+      lockPref("network.proxy.socks_port", 4447);
+      lockPref("network.proxy.socks_remote_dns", true);
+      lockPref("network.proxy.no_proxies_on", "127.0.0.1");
+      lockPref("network.proxy.share_proxy_settings", true);
+
+      lockPref("media.peerconnection.enabled", false);
+      lockPref("network.trr.mode", 5);
+      lockPref("network.dns.disablePrefetch", true);
+      lockPref("network.dns.disablePrefetchFromHTTPS", true);
+      lockPref("network.predictor.enabled", false);
+      lockPref("network.prefetch-next", false);
+      lockPref("network.http.speculative-parallel-limit", 0);
+      lockPref("captivedetect.canonicalURL", "");
+      lockPref("network.captive-portal-service.enabled", false);
+      lockPref("network.connectivity-service.enabled", false);
+
+      lockPref("browser.fixup.domainsuffixwhitelist.i2p", true);
+      lockPref("keyword.enabled", false);
+      lockPref("dom.security.https_only_mode", false);
+      lockPref("browser.startup.homepage", "http://127.0.0.1:7070/");
+    '';
+  };
+
   services.qemuGuest.enable = true;
 
   networking.firewall = {

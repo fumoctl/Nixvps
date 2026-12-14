@@ -34,10 +34,14 @@ let
     strictheaders = false
 
     [httpproxy]
-    enabled = false
+    enabled = true
+    address = 0.0.0.0
+    port = 4444
 
     [socksproxy]
-    enabled = false
+    enabled = true
+    address = 0.0.0.0
+    port = 4447
 
     [sam]
     enabled = false
@@ -80,6 +84,8 @@ in
           "${toString routerPort}:${toString routerPort}/tcp"
           "${toString routerPort}:${toString routerPort}/udp"
           "127.0.0.1:7070:7070/tcp"
+          "127.0.0.1:4444:4444/tcp"
+          "127.0.0.1:4447:4447/tcp"
         ];
       };
     };
