@@ -20,21 +20,62 @@ in
   networking.useNetworkd = true;
   networking.enableIPv6 = true;
 
-  services.cloud-init = {
+  systemd.network = {
     enable = true;
-    network.enable = true;
-    settings = {
-      preserve_hostname = true;
-      cloud_init_modules = [ ];
-      cloud_config_modules = [ ];
-      cloud_final_modules = [ ];
+    networks."10-wan" = {
+      matchConfig = {
+        Name = "en* eth*";
+        Type = "ether";
+      };
+      networkConfig = {
+        DHCP = "ipv4";
+        IPv6AcceptRA = false;
+      };
+      linkConfig.RequiredForOnline = "routable";
+    };
+  };
+
+  sops = {
+    defaultSopsFile = ./secrets.yaml;
+    secrets = {
+      ipv6_address = { };
+      ipv6_gateway = { };
+    };
+    templates."10-wan-ipv6.conf" = {
+      path = "/run/systemd/network/10-wan.network.d/ipv6.conf";
+      owner = "systemd-network";
+      reloadUnits = [ "systemd-networkd.service" ];
+      content = ''
+        [Network]
+        Address=${config.sops.placeholder.ipv6_address}
+
+        [Route]
+        Gateway=${config.sops.placeholder.ipv6_gateway}
+        GatewayOnLink=yes
+      '';
     };
   };
   time.timeZone = "UTC";
 
+  boot.initrd.availableKernelModules = [
+    "ata_piix"
+    "uhci_hcd"
+    "virtio_pci"
+    "virtio_scsi"
+    "sd_mod"
+    "sr_mod"
+  ];
   boot.kernelModules = [ "tun" "wireguard" ];
+  boot.kernelParams = [
+    "console=tty0"
+    "console=ttyS0,115200n8"
+  ];
 
-  boot.loader.grub.enable = true;
+  boot.loader.grub = {
+    enable = true;
+    efiSupport = true;
+    efiInstallAsRemovable = true;
+  };
 
   hardware.graphics = {
     enable = true;
@@ -76,6 +117,27 @@ in
 
   systemd.services."user@".serviceConfig.Delegate = "cpu cpuset io memory pids";
 
+  systemd.user.services.antigravity-cli-daemon = {
+    description = "Antigravity CLI remote-control daemon";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "default.target" ];
+    path = [ "/run/wrappers" "/run/current-system/sw" ];
+    unitConfig = {
+      ConditionUser = config.users.users.fumovps.name;
+      StartLimitIntervalSec = 0;
+    };
+    serviceConfig = {
+      Type = "simple";
+      WorkingDirectory = "%h";
+      ExecStart = "${lib.getExe pkgs.antigravity-cli} remote-control serve";
+      Restart = "on-failure";
+      RestartSec = "10s";
+      RestartPreventExitStatus = 3;
+      TimeoutStopSec = "30s";
+    };
+  };
+
   services.openssh = {
     enable = true;
     settings = {
@@ -88,6 +150,7 @@ in
 
   users.users.fumovps = {
     isNormalUser = true;
+    uid = 1000;
     shell = pkgs.zsh;
     linger = true;
     autoSubUidGidRange = true;
@@ -141,6 +204,19 @@ in
     options = "--delete-older-than 14d";
   };
 
+  system.autoUpgrade = {
+    enable = true;
+    flake = "github:fumoctl/nixvps#vps";
+    upgrade = false;
+    dates = "04:00";
+    randomizedDelaySec = "30min";
+    allowReboot = true;
+    rebootWindow = {
+      lower = "03:55";
+      upper = "05:30";
+    };
+  };
+
   swapDevices = [
     {
       device = "/var/lib/swapfile";
@@ -153,7 +229,10 @@ in
     MOZ_ENABLE_WAYLAND = "1";
   };
 
+  nixpkgs.config.allowUnfree = true;
+
   environment.systemPackages = with pkgs; [
+    antigravity-cli
     fastfetch
     htop
     ncdu
@@ -179,5 +258,5 @@ in
   
   documentation.man.cache.enable = true;
 
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 }

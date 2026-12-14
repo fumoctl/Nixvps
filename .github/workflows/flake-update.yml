@@ -1,0 +1,38 @@
+name: Update flake.lock
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 03:00 UTC (1h before VPS autoUpgrade at 04:00 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@main
+
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Update flake.lock and verify NixOS build
+        run: |
+          nix flake update
+          if git diff --quiet flake.lock; then
+            echo "flake.lock is already up to date."
+            exit 0
+          fi
+          nix build --no-link .#nixosConfigurations.vps.config.system.build.etc
+
+      - name: Commit and push updated flake.lock
+        run: |
+          if ! git diff --quiet flake.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add flake.lock
+            git commit -m "chore: update flake.lock"
+            git push
+          fi

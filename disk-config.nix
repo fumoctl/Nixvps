@@ -5,6 +5,7 @@
 {
   disko.devices = {
     disk.main = {
+      # Primary disk on OVHcloud VPS normal OS boot (/dev/sdb in OVH Rescue Mode)
       device = lib.mkDefault "/dev/sda";
       type = "disk";
 
@@ -16,6 +17,17 @@
             priority = 1;
             size = "1M";
             type = "EF02";
+          };
+
+          ESP = {
+            size = "512M";
+            type = "EF00";
+            content = {
+              type = "filesystem";
+              format = "vfat";
+              mountpoint = "/boot";
+              mountOptions = [ "umask=0077" ];
+            };
           };
 
           root = {

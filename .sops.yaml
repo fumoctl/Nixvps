@@ -1,0 +1,12 @@
+keys:
+  # Derived from admin ssh-ed25519 public key in configuration.nix via `ssh-to-age`
+  - &admin age1qsq5whkr0csmzgkn4l4vrh0rwjw7jjms2kfy9v9uy07fxxpgt3tsjpkumz
+  # VPS ssh_host_ed25519_key.pub converted via `ssh-to-age`
+  - &vps age19z9sfekq7ylkg9alkmr05k455sk0mnje52s46hz4s9yas89a64ysl9el48
+
+creation_rules:
+  - path_regex: (^|/)secrets(\.yaml|/.*\.yaml)$
+    key_groups:
+      - age:
+          - *admin
+          - *vps

@@ -5,6 +5,8 @@
 }:
 
 {
+  imports = lib.filter (lib.hasSuffix ".nix") (lib.filesystem.listFilesRecursive ./quadlet);
+
   virtualisation = {
     docker = {
       enable = true;
@@ -12,7 +14,6 @@
     };
     podman = {
       enable = true;
-      autoPrune.enable = true;
 
       # CRITICAL: Do NOT enable dockerCompat or dockerSocket.enable
       dockerCompat = false;             # Leaves the `docker` CLI pointing to dockerd
@@ -20,6 +21,12 @@
 
       # Enable Netavark/DNS support for Podman internal container resolution
       defaultNetwork.settings.dns_enabled = true;
+    };
+    quadlet = {
+      enable = true;
+      autoUpdate.enable = true;
+      # Prunes unused images across rootful and rootless owners without deleting Quadlet networks
+      autoPrune.enable = true;
     };
   };
 
@@ -39,17 +46,4 @@
     skopeo              # Inspect, copy, and sign container images without pulling/running them
     dive                # Inspect layer-by-layer contents and sizes of container images
   ];
-
-  virtualisation.oci-containers = {
-    backend = "podman";
-
-    containers = {
-      almalinux = {
-        image = "docker.io/library/almalinux:latest";
-        autoStart = true;
-        cmd = [ "sleep" "infinity" ];
-        podman.user = "fumovps";
-      };
-    };
-  };
 }
