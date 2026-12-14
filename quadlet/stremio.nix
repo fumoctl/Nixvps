@@ -99,7 +99,7 @@ in
           AutoUpdate = "registry";
           HealthCmd = "redis-cli ping";
           Notify = "healthy";
-          Exec = "redis-server --appendonly yes --save 3600 1";
+          Exec = "redis-server --appendonly yes --save 3600 1 --maxmemory 256mb --maxmemory-policy allkeys-lru";
           Volume = [ "${quadlet.volumes.aiometadata-redis.ref}:/data" ];
         };
       };

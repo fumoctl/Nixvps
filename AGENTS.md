@@ -17,7 +17,7 @@ Before running `git commit`, `git push`, or telling the user a change is safe to
 
 1. **Verify every SOPS file is encrypted and contains zero plaintext values:**
    ```bash
-   for f in secrets.yaml secrets/*.yaml; do sops filestatus "$f"; done
+   for f in secrets.yaml secrets/*.yaml secrets/*.dat; do sops filestatus "$f"; done
    awk '/^sops:/{nextfile} /:/ {if ($0 !~ /ENC\[AES256_GCM,/) { print "UNENCRYPTED: " FILENAME ":" NR; exit 1 }}' secrets.yaml secrets/*.yaml
    ```
    Every SOPS file must report `{"encrypted":true}`, and every key value above `sops:` must be `ENC[AES256_GCM,...]`.
@@ -29,7 +29,7 @@ Before running `git commit`, `git push`, or telling the user a change is safe to
 ## 2. Managing Secrets (`sops-nix`)
 
 ### File layout
-- `.sops.yaml` — public `age` recipients (`*admin` derived from the admin `ssh-ed25519` key, plus `*vps` for the server's SSH host key). Covers `secrets.yaml` and `secrets/*.yaml`.
+- `.sops.yaml` — public `age` recipients (`*admin` derived from the admin `ssh-ed25519` key, plus `*vps` for the server's SSH host key). Covers `secrets.yaml`, `secrets/*.yaml`, and `secrets/*.dat`.
 - `secrets.yaml` — host-level secrets (e.g., static IPv6 address and gateway).
 - `secrets/<stack>.yaml` — per-stack application secrets, tunnel tokens, and public domain URLs.
 
@@ -71,7 +71,7 @@ For the VPS to decrypt secrets on boot (`sops-install-secrets`), its `/etc/ssh/s
    ```bash
    (
      export SOPS_AGE_KEY="$(ssh-to-age -private-key -i ~/.ssh/fumossh.key)"
-     for f in secrets.yaml secrets/*.yaml; do sops updatekeys -y "$f"; done
+     for f in secrets.yaml secrets/*.yaml secrets/*.dat; do sops updatekeys -y "$f"; done
    )
    ```
 

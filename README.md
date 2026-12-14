@@ -35,7 +35,7 @@ ssh-to-age -i "$tmp/etc/ssh/ssh_host_ed25519_key.pub"
 # 2. Rekey all SOPS files for both *admin and *vps:
 (
   export SOPS_AGE_KEY="$(ssh-to-age -private-key -i ~/.ssh/fumossh.key)"
-  for f in secrets.yaml secrets/*.yaml; do sops updatekeys -y "$f"; done
+  for f in secrets.yaml secrets/*.yaml secrets/*.dat; do sops updatekeys -y "$f"; done
 )
 
 # 3. Install NixOS with the pre-authorized host key, then wipe the temp dir:
@@ -62,7 +62,7 @@ Then scan the newly generated VPS host key, add `&vps` / `*vps` to `.sops.yaml`,
 ssh-keyscan -t ed25519 [IP_ADDRESS] | ssh-to-age
 (
   export SOPS_AGE_KEY="$(ssh-to-age -private-key -i ~/.ssh/fumossh.key)"
-  for f in secrets.yaml secrets/*.yaml; do sops updatekeys -y "$f"; done
+  for f in secrets.yaml secrets/*.yaml secrets/*.dat; do sops updatekeys -y "$f"; done
 )
 NIX_SSHOPTS="-i ~/.ssh/fumossh.key" nixos-rebuild switch --flake .#vps --target-host root@[IP_ADDRESS]
 ```
