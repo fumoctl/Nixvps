@@ -94,7 +94,12 @@ in
   # Declarative LibreWolf locked to local i2pd proxy (127.0.0.1:4444) with leak protections
   programs.firefox = {
     enable = true;
-    package = pkgs.librewolf;
+    package = pkgs.librewolf.override {
+      extraPolicies = {
+        # Override LibreWolf's bundled distribution/policies.json ("HttpsOnlyMode": "enabled")
+        HttpsOnlyMode = "disallowed";
+      };
+    };
     autoConfig = ''
       lockPref("network.proxy.type", 1);
       lockPref("network.proxy.http", "127.0.0.1");
@@ -120,8 +125,25 @@ in
 
       lockPref("browser.fixup.domainsuffixwhitelist.i2p", true);
       lockPref("keyword.enabled", false);
-      lockPref("dom.security.https_only_mode", false);
       lockPref("browser.startup.homepage", "http://127.0.0.1:7070/");
+
+      lockPref("dom.security.https_only_mode", false);
+      lockPref("dom.security.https_only_mode_pbm", false);
+      lockPref("dom.security.https_only_mode.upgrade_local", false);
+      lockPref("dom.security.https_only_mode.upgrade_onion", false);
+      lockPref("dom.security.https_only_mode_ever_enabled", false);
+      lockPref("dom.security.https_only_mode_ever_enabled_pbm", false);
+      lockPref("dom.security.https_first", false);
+      lockPref("dom.security.https_first_pbm", false);
+      lockPref("dom.security.https_first_schemeless", false);
+      lockPref("dom.security.https_first_for_unknown_suffixes", false);
+      lockPref("dom.security.https_first_for_local_addresses", false);
+      lockPref("dom.security.https_first_for_custom_ports", false);
+      lockPref("security.insecure_connection_text.enabled", false);
+      lockPref("security.insecure_connection_text.pbmode.enabled", false);
+      lockPref("security.insecure_field_warning.ignore_local_ip_address", true);
+      lockPref("security.warn_submit_secure_to_insecure", false);
+      lockPref("security.mixed_content.upgrade_display_content", false);
     '';
   };
 
