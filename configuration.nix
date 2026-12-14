@@ -40,6 +40,10 @@ in
     secrets = {
       ipv6_address = { };
       ipv6_gateway = { };
+      fumovps_password_hash = {
+        sopsFile = ./secrets/user.yaml;
+        neededForUsers = true;
+      };
     };
     templates."10-wan-ipv6.conf" = {
       path = "/run/systemd/network/10-wan.network.d/ipv6.conf";
@@ -148,9 +152,12 @@ in
     };
   };
 
+  users.mutableUsers = false;
+
   users.users.fumovps = {
     isNormalUser = true;
     uid = 1000;
+    hashedPasswordFile = config.sops.secrets.fumovps_password_hash.path;
     shell = pkgs.zsh;
     linger = true;
     autoSubUidGidRange = true;
