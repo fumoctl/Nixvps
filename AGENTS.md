@@ -8,16 +8,21 @@ Never commit any of the following in plaintext across `.nix`, `.md`, comments, o
 
 - **Real domain names, subdomains, or public URLs** (Cloudflare Universal SSL uses wildcard certificates, so keeping subdomains out of git prevents public discovery). Store `BASE_URL`, `HOST_NAME`, and domain values inside SOPS (`secrets/<stack>.yaml`) and use generic placeholders (`example.com`, `[IP_ADDRESS]`) in docs.
 - **Server IPv4 / IPv6 addresses or gateways** (use `secrets.yaml` via `sops-nix`).
-- **Passwords, usernames, API keys, encryption keys, OAuth secrets, or Cloudflare Tunnel tokens**.
+- **Passwords, password hashes (`$6$`, `$y$`, etc.), usernames, API keys, encryption keys, OAuth client IDs/secrets/tokens, Restic passwords, or Cloudflare Tunnel tokens**.
 - **Plaintext secrets in Nix expressions** — anything interpolated outside `config.sops.placeholder.*` lands world-readable in `/nix/store`. Always render secrets at runtime into `/run/secrets/...` via `sops.templates` or `sops.secrets`.
 
-Before committing or finishing a task, always scan for accidental leaks:
+### Mandatory Pre-Commit Check (Agents MUST Run Before Every Commit/Push)
 
-```bash
-for f in secrets.yaml secrets/*.yaml; do sops filestatus "$f"; done
-```
+Before running `git commit`, `git push`, or telling the user a change is safe to commit, every agent **MUST** check all modified, staged, and untracked files to verify that **nothing sensitive is being committed unencrypted**:
 
-Every SOPS file must report `{"encrypted":true}`, and all values must appear as `ENC[AES256_GCM,...]`.
+1. **Verify every SOPS file is encrypted and contains zero plaintext values:**
+   ```bash
+   for f in secrets.yaml secrets/*.yaml; do sops filestatus "$f"; done
+   awk '/^sops:/{nextfile} /:/ {if ($0 !~ /ENC\[AES256_GCM,/) { print "UNENCRYPTED: " FILENAME ":" NR; exit 1 }}' secrets.yaml secrets/*.yaml
+   ```
+   Every SOPS file must report `{"encrypted":true}`, and every key value above `sops:` must be `ENC[AES256_GCM,...]`.
+2. **Inspect `git status` and `git diff` (staged + unstaged)** for accidental plaintext leaks: real domain names/subdomains, IPv4/IPv6 addresses, private keys (`BEGIN ... PRIVATE KEY`, `AGE-SECRET-KEY`), OAuth tokens/client secrets, password hashes, or unencrypted `.env`/`.conf`/`.yaml` files.
+3. **Hard stop on any finding:** If any sensitive value appears unencrypted anywhere in the working tree or staged diff, **do NOT commit or push** — encrypt it with SOPS or remove it first, then re-run the check.
 
 ---
 
