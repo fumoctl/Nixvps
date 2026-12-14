@@ -32,6 +32,7 @@ in
       DATABASE_URI=sqlite://./data/db.sqlite
       SECRET_KEY=${config.sops.placeholder.aiostreams_secret_key}
       AIOSTREAMS_AUTH=${config.sops.placeholder.aiostreams_auth}
+      AIOSTREAMS_AUTH_REQUIRED=true
     '';
   };
 
