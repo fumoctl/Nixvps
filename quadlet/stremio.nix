@@ -81,6 +81,8 @@ in
           Pod = quadlet.pods.stremio.ref;
           Image = "ghcr.io/viren070/aiostreams:latest";
           AutoUpdate = "registry";
+          HealthCmd = "/nodejs/bin/node /app/scripts/healthcheck.js";
+          HealthStartPeriod = "30s";
           Notify = "healthy";
           EnvironmentFile = [ config.sops.templates."aiostreams.env".path ];
           Volume = [ "${quadlet.volumes.aiostreams-data.ref}:/app/data" ];
@@ -112,6 +114,8 @@ in
           Pod = quadlet.pods.stremio.ref;
           Image = "ghcr.io/cedya77/aiometadata:latest";
           AutoUpdate = "registry";
+          HealthCmd = "/usr/bin/wget -q -T 5 --tries=1 --spider http://127.0.0.1:3232/health/live";
+          HealthStartPeriod = "40s";
           Notify = "healthy";
           RunInit = true;
           EnvironmentFile = [ config.sops.templates."aiometadata.env".path ];
