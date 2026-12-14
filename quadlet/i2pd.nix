@@ -52,22 +52,29 @@ let
     [reseed]
     verify = true
   '';
-
-  tunnelsConf = pkgs.writeText "tunnels.conf" ''
-    [eepsite]
-    type = http
-    host = 127.0.0.1
-    port = 8080
-    inport = 80
-    keys = eepsite.dat
-  '';
 in
 {
-  sops.secrets.i2pd_site_key = {
-    sopsFile = ../secrets/i2pd-site.dat;
-    format = "binary";
+  sops.secrets = {
+    i2pd_tunnel_name.sopsFile = ../secrets/i2pd.yaml;
+    i2pd_site_key = {
+      sopsFile = ../secrets/i2pd-site.dat;
+      format = "binary";
+      owner = fumovps.name;
+      mode = "0400";
+    };
+  };
+
+  sops.templates."i2pd-tunnels.conf" = {
     owner = fumovps.name;
     mode = "0400";
+    content = ''
+      [${config.sops.placeholder.i2pd_tunnel_name}]
+      type = http
+      host = 127.0.0.1
+      port = 8080
+      inport = 80
+      keys = eepsite.dat
+    '';
   };
 
   networking.firewall = {
@@ -111,7 +118,7 @@ in
           Volume = [
             "${quadlet.volumes.i2pd-data.ref}:/home/i2pd/data"
             "${i2pdConf}:/home/i2pd/data/i2pd.conf:ro"
-            "${tunnelsConf}:/home/i2pd/data/tunnels.conf:ro"
+            "${config.sops.templates."i2pd-tunnels.conf".path}:/home/i2pd/data/tunnels.conf:ro"
             "${config.sops.secrets.i2pd_site_key.path}:/home/i2pd/data/eepsite.dat:ro"
           ];
         };
