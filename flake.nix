@@ -28,6 +28,7 @@
         sops-nix.nixosModules.sops
         quadlet-nix.nixosModules.default
         ./disk-config.nix
+        ./backups.nix
         ./containers.nix
         ./configuration.nix
       ];

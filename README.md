@@ -82,7 +82,31 @@ If `~/.ssh/fumossh.key` has no passphrase:
 ```bash
 SOPS_AGE_KEY="$(ssh-to-age -private-key -i ~/.ssh/fumossh.key)" sops secrets.yaml
 SOPS_AGE_KEY="$(ssh-to-age -private-key -i ~/.ssh/fumossh.key)" sops secrets/stremio.yaml
+SOPS_AGE_KEY="$(ssh-to-age -private-key -i ~/.ssh/fumossh.key)" sops secrets/backups.yaml
 ```
+
+## Backups (`restic` + Google Drive) & Btrfs Snapshots
+
+- **Local Btrfs snapshots (`/.snapshots`):** Taken automatically before every container auto-update (`23:55` UTC) and NixOS auto-upgrade (`04:00` UTC), keeping the 7 newest `root-*` and `home-*` read-only snapshots.
+- **Google Drive off-site backups (`03:00` UTC):** `zstd`-compressed, deduplicated, AES-256-encrypted Restic snapshots of a frozen Btrfs `/home` snapshot (`restic_password` is pre-generated in `secrets/backups.yaml`; make sure to save `restic_password` in your password manager too!).
+
+### One-time Google Drive authorization
+1. On your local machine (with a browser), run `rclone config`, create a new remote named **`gdrive`**, pick **`drive`** (Google Drive), and choose scope `drive.file` (access only files created by rclone).
+2. Copy the `[gdrive]` block from `~/.config/rclone/rclone.conf` and paste it under `rclone_gdrive_config: |` in `secrets/backups.yaml`:
+   ```yaml
+   restic_password: "..."
+   rclone_gdrive_config: |
+     [gdrive]
+     type = drive
+     scope = drive.file
+     token = {"access_token":...}
+   ```
+3. Push/apply the config, then test or inspect backups anytime on the VPS:
+   ```bash
+   sudo systemctl start restic-backups-gdrive.service
+   sudo restic-gdrive snapshots
+   sudo ls -la /.snapshots
+   ```
 
 ## Update
 
