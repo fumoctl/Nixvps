@@ -220,7 +220,7 @@ in
     isNormalUser = true;
     uid = 1000;
     hashedPasswordFile = config.sops.secrets.fumovps_password_hash.path;
-    shell = pkgs.zsh;
+    shell = pkgs.bashInteractive;
     linger = true;
     autoSubUidGidRange = true;
     extraGroups = [
@@ -236,21 +236,66 @@ in
 
   users.users.root.openssh.authorizedKeys.keys = sshKeys;
 
-  programs.zsh = {
-    enable = true;
-    interactiveShellInit = "zsh-newuser-install() { :; }";
-    autosuggestions.enable = true;
-    syntaxHighlighting.enable = true;
-    ohMyZsh = {
-      enable = true;
-      theme = "robbyrussell";
-      plugins = [
-        "git"
-        "sudo"
-        "docker"
-        "kubectl"
-      ];
-    };
+  environment.etc.inputrc.text = ''
+    ${builtins.readFile (modulesPath + "/programs/bash/inputrc")}
+
+    set colored-completion-prefix on
+    set colored-stats on
+    set completion-ignore-case on
+    set mark-directories on
+    set menu-complete-display-prefix on
+    set show-all-if-ambiguous on
+    set visible-stats on
+    "\e[Z": menu-complete-backward
+    "\t": menu-complete
+  '';
+
+  programs.bash = {
+    interactiveShellInit = ''
+      HISTCONTROL=ignoredups:ignorespace
+      HISTFILE="''${XDG_STATE_HOME:-$HOME/.local/state}/bash/history"
+      HISTFILESIZE=100000
+      HISTSIZE=10000
+      mkdir -p "''${HISTFILE%/*}" 2>/dev/null || true
+
+      shopt -s histappend extglob globstar checkjobs
+    '';
+    # Bracketed server badge + robbyrussell-style cyan path, git:(branch) ✗, and status arrow
+    promptInit = ''
+      _nixvps_prompt() {
+        local rc=$?
+        if [[ $TERM == dumb ]]; then
+          (( EUID == 0 )) && PS1='# ' || PS1='$ '
+          return
+        fi
+        local bcolor='1;33' pcolor='1;32' pchar='➜' title="" err="" git_info="" dirty=0 oid="" l line
+        (( EUID == 0 )) && bcolor='1;31' pcolor='1;31' pchar='#'
+        (( rc != 0 )) && pcolor='1;31' err="''${rc} "
+        [[ -z ''${INSIDE_EMACS:-} ]] && title='\[\e]0;\u@\h: \w\a\]'
+        _nixvps_branch=""
+        if line=$(${lib.getExe pkgs.git} status --porcelain=v2 --branch --ignore-submodules=dirty 2>/dev/null); then
+          while IFS= read -r l; do
+            case "$l" in
+              '# branch.oid '*) oid="''${l#'# branch.oid '}" ;;
+              '# branch.head '*) _nixvps_branch="''${l#'# branch.head '}" ;;
+              '#'*|"") ;;
+              *) dirty=1; break ;;
+            esac
+          done <<< "$line"
+          [[ $_nixvps_branch == "(detached)" ]] && _nixvps_branch="''${oid:0:7}"
+          if (( dirty )); then
+            git_info=' \[\033[1;34m\]git:(\[\033[31m\]''${_nixvps_branch}\[\033[1;34m\])\[\033[33m\] ✗\[\033[0m\]'
+          else
+            git_info=' \[\033[1;34m\]git:(\[\033[31m\]''${_nixvps_branch}\[\033[1;34m\])\[\033[0m\]'
+          fi
+        fi
+        PS1="''${title}\[\033[''${bcolor}m\][\u@\h]\[\033[0m\] \[\033[1;36m\]\w\[\033[0m\]''${git_info} \[\033[''${pcolor}m\]''${err}''${pchar}\[\033[0m\] "
+        PS2='\[\033[1;36m\]> \[\033[0m\]'
+      }
+      if [[ ";''${PROMPT_COMMAND:-};" != *";_nixvps_prompt;"* ]]; then
+        PROMPT_COMMAND="''${PROMPT_COMMAND:+''${PROMPT_COMMAND%;};}_nixvps_prompt"
+      fi
+    '';
   };
 
   
