@@ -31,7 +31,10 @@ in
         DHCP = "ipv4";
         IPv6AcceptRA = false;
       };
-      linkConfig.RequiredForOnline = "routable";
+      linkConfig = {
+        RequiredForOnline = "routable";
+        RequiredFamilyForOnline = "both";
+      };
     };
   };
 

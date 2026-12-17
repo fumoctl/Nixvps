@@ -65,6 +65,11 @@ in
     containers = {
       stremio-cloudflared = {
         uid = fumovps.uid;
+        unitConfig.StartLimitIntervalSec = 0;
+        serviceConfig = {
+          Restart = "on-failure";
+          RestartSec = "10s";
+        };
         containerConfig = {
           ContainerName = "stremio-cloudflared";
           Pod = quadlet.pods.stremio.ref;
