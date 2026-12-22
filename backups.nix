@@ -37,7 +37,7 @@ in
       btrfs subvolume snapshot -r /home "/.snapshots/home-$ts"
 
       for prefix in root home; do
-        ls -1dt "/.snapshots/$prefix-"* 2>/dev/null | tail -n +8 | while read -r old; do
+        ls -1dr "/.snapshots/$prefix-"* 2>/dev/null | tail -n +8 | while read -r old; do
           btrfs subvolume delete "$old"
         done
       done
